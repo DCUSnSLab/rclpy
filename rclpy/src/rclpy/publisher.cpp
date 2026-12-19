@@ -25,6 +25,7 @@
 #include "exceptions.hpp"
 #include "node.hpp"
 #include "publisher.hpp"
+#include "trace.hpp"
 #include "utils.hpp"
 
 namespace rclpy
@@ -122,6 +123,7 @@ Publisher::get_topic_name()
 void
 Publisher::publish(py::object pymsg)
 {
+  rclpy_trace_publish_enter(rcl_publisher_.get());
   auto raw_ros_message = convert_from_py(pymsg);
   if (!raw_ros_message) {
     throw py::error_already_set();
