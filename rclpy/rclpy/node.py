@@ -153,6 +153,7 @@ class BaseNode(ABC):
         allow_undeclared_parameters: bool = False,
         automatically_declare_parameters_from_overrides: bool = False,
         enable_logger_service: bool = False,
+        use_clock_thread: bool = False,
     ) -> None:
         """
         Create a ROS node.
@@ -227,7 +228,7 @@ class BaseNode(ABC):
         # Init a time source.
         # Note: parameter overrides and parameter event publisher need to be ready at this point
         # to be able to declare 'use_sim_time' if it was not declared yet.
-        self._time_source = TimeSource(node=self)
+        self._time_source = TimeSource(node=self, use_clock_thread=use_clock_thread)
         self._time_source.attach_clock(self.get_clock())
 
         if start_parameter_services:
@@ -2076,7 +2077,8 @@ class Node(BaseNode):
         parameter_overrides: Optional[List[Parameter[Any]]] = None,
         allow_undeclared_parameters: bool = False,
         automatically_declare_parameters_from_overrides: bool = False,
-        enable_logger_service: bool = False
+        enable_logger_service: bool = False,
+        use_clock_thread: bool = False
     ) -> None:
         """
         Create a Node.
@@ -2107,6 +2109,8 @@ class Node(BaseNode):
         :param enable_logger_service: ``True`` if ROS2 services are created to allow external nodes
             to get and set logger levels of this node. Otherwise, logger levels are only managed
             locally. That is, logger levels cannot be changed remotely.
+        :param use_clock_thread: ``True`` to take "/clock" on a dedicated thread while
+            ``use_sim_time`` is set, so that ROS time advances while callbacks of this node run.
         """
         self._publishers: List[Publisher[Any]] = []
         self._subscriptions: List[Subscription[Any]] = []
@@ -2134,6 +2138,7 @@ class Node(BaseNode):
             automatically_declare_parameters_from_overrides=(
                 automatically_declare_parameters_from_overrides),
             enable_logger_service=enable_logger_service,
+            use_clock_thread=use_clock_thread,
         )
 
     @property
@@ -2695,6 +2700,7 @@ class Node(BaseNode):
 
         """
         self._context.untrack_node(self)
+        self._time_source._stop_clock_thread()
 
         # Destroy dependent items eagerly to work around a possible hang
         # https://github.com/ros2/build_cop/issues/248
