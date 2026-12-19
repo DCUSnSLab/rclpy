@@ -991,7 +991,7 @@ class TestExecutor(unittest.TestCase):
                 finally:
                     executor.shutdown()
 
-    def test_coroutine_exception_after_await(self) -> None:
+    def test_coroutine_exception_after_await_in_every_executor(self) -> None:
         self.assertIsNotNone(self.node.handle)
         for cls in [SingleThreadedExecutor, MultiThreadedExecutor, EventsExecutor]:
             with self.subTest(cls=cls):
@@ -1017,7 +1017,7 @@ class TestExecutor(unittest.TestCase):
                 finally:
                     executor.shutdown()
 
-    def test_cancel_task_while_awaiting_future(self) -> None:
+    def test_cancel_task_while_awaiting_future_in_every_executor(self) -> None:
         self.assertIsNotNone(self.node.handle)
         for cls in [SingleThreadedExecutor, MultiThreadedExecutor, EventsExecutor]:
             with self.subTest(cls=cls):
@@ -1046,7 +1046,7 @@ class TestExecutor(unittest.TestCase):
                 finally:
                     executor.shutdown()
 
-    def test_await_already_completed_future(self) -> None:
+    def test_await_already_completed_future_in_every_executor(self) -> None:
         self.assertIsNotNone(self.node.handle)
         for cls in [SingleThreadedExecutor, MultiThreadedExecutor, EventsExecutor]:
             with self.subTest(cls=cls):
