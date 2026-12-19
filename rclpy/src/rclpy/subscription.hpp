@@ -155,6 +155,8 @@ private:
   Node node_;
   std::function<void(size_t)> on_new_message_callback_{nullptr};
   std::shared_ptr<rcl_subscription_t> rcl_subscription_;
+  // Whether the last successful take was long enough to release the GIL around the next one.
+  bool release_gil_ = false;
 
   void
   set_callback(rcl_event_callback_t callback, const void * user_data);

@@ -127,7 +127,12 @@ Publisher::publish(py::object pymsg)
     throw py::error_already_set();
   }
 
-  rcl_ret_t ret = rcl_publish(rcl_publisher_.get(), raw_ros_message.get(), NULL);
+  rcl_ret_t ret;
+  {
+    // The C message holds no Python objects, so other Python threads run while it is sent.
+    py::gil_scoped_release release;
+    ret = rcl_publish(rcl_publisher_.get(), raw_ros_message.get(), NULL);
+  }
   if (RCL_RET_OK != ret) {
     throw RCLError("Failed to publish");
   }
@@ -141,7 +146,11 @@ Publisher::publish_raw(std::string msg)
   serialized_msg.buffer_length = msg.size();
   serialized_msg.buffer = reinterpret_cast<uint8_t *>(const_cast<char *>(msg.c_str()));
 
-  rcl_ret_t ret = rcl_publish_serialized_message(rcl_publisher_.get(), &serialized_msg, NULL);
+  rcl_ret_t ret;
+  {
+    py::gil_scoped_release release;
+    ret = rcl_publish_serialized_message(rcl_publisher_.get(), &serialized_msg, NULL);
+  }
   if (RCL_RET_OK != ret) {
     throw RCLError("Failed to publish");
   }
