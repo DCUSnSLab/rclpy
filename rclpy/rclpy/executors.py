@@ -448,8 +448,7 @@ class Executor(ContextManager['Executor']):
                     now = time.perf_counter()
 
                     if now >= end:
-                        self._exit_spin()
-                        return
+                        break
 
                     timeout_left.timeout = end - now
         finally:
@@ -870,14 +869,20 @@ class Executor(ContextManager['Executor']):
 
                 context_stack.enter_context(self._context.handle)
 
-                wait_set = _rclpy.WaitSet(
-                    entity_count.num_subscriptions,
-                    entity_count.num_guard_conditions,
-                    entity_count.num_timers,
-                    entity_count.num_clients,
-                    entity_count.num_services,
-                    entity_count.num_events,
-                    self._context.handle)
+                try:
+                    wait_set = _rclpy.WaitSet(
+                        entity_count.num_subscriptions,
+                        entity_count.num_guard_conditions,
+                        entity_count.num_timers,
+                        entity_count.num_clients,
+                        entity_count.num_services,
+                        entity_count.num_events,
+                        self._context.handle)
+                except _rclpy.RCLError:
+                    # The signal handler thread can shut the context down since the check above.
+                    if not self._context.ok():
+                        raise ExternalShutdownException()
+                    raise
 
                 wait_set.clear_entities()
                 for sub_handle in sub_handles:
@@ -1120,12 +1125,15 @@ class MultiThreadedExecutor(Executor):
             pass
         else:
             self._executor.submit(handler)
-            self._futures.append(handler)
             with self._futures_lock:
-                for future in self._futures:
-                    if future.done():
-                        self._futures.remove(future)
-                        future.result()  # raise any exceptions
+                # A task resumed after awaiting a future is dispatched again as the same handler.
+                if handler not in self._futures:
+                    self._futures.append(handler)
+                done_futures = [f for f in self._futures if f.done() or f.cancelled()]
+                for future in done_futures:
+                    self._futures.remove(future)
+            for future in done_futures:
+                future.result()  # raise any exceptions
 
             # Yield GIL so executor threads have a chance to run.
             os.sched_yield() if hasattr(os, 'sched_yield') else time.sleep(0)
