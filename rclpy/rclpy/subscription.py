@@ -174,6 +174,7 @@ class BaseSubscription(Generic[MsgT]):
     @callback.setter
     def callback(self, value: SubscriptionCallbackUnion[MsgT]) -> None:
         self._set_callback_type(value)
+        self._callback_is_coroutine = inspect.iscoroutinefunction(value)
         self._callback = value
 
     def _set_callback_type(self, callback: SubscriptionCallbackUnion[MsgT]) -> None:
