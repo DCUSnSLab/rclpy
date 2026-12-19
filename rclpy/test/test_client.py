@@ -12,6 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import os
 import platform
 import threading
 import time
@@ -21,6 +22,7 @@ from typing import Optional
 from typing import Tuple
 from typing import TYPE_CHECKING
 import unittest
+from unittest import mock
 
 from rcl_interfaces.srv import GetParameters
 import rclpy
@@ -43,6 +45,29 @@ class TestClient(unittest.TestCase):
     if TYPE_CHECKING:
         context: rclpy.context.Context
         node: rclpy.node.Node
+
+    def test_pending_requests_with_core_executor(self):
+        from rclpy.qos import QoSProfile
+
+        qos = QoSProfile(depth=128)
+        cli = self.node.create_client(Empty, 'core_pending_requests', qos_profile=qos)
+        srv = self.node.create_service(
+            Empty, 'core_pending_requests', lambda request, response: response, qos_profile=qos)
+        with mock.patch.dict(os.environ, {'ROS_EXECUTOR_CORE': '1'}):
+            executor = rclpy.executors.SingleThreadedExecutor(context=self.context)
+        executor.add_node(self.node)
+        try:
+            self.assertTrue(cli.wait_for_service(timeout_sec=5))
+            futures = [cli.call_async(Empty.Request()) for _ in range(100)]
+            deadline = time.monotonic() + 10
+            while cli._pending_requests and time.monotonic() < deadline:
+                executor.spin_once(timeout_sec=0.1)
+            self.assertEqual(cli._pending_requests, {})
+            self.assertTrue(all(future.result() is not None for future in futures))
+        finally:
+            executor.shutdown()
+            self.node.destroy_client(cli)
+            self.node.destroy_service(srv)
 
     @classmethod
     def setUpClass(cls) -> None:

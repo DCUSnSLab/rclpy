@@ -20,6 +20,7 @@
   <build_depend>lifecycle_msgs</build_depend>
   <build_depend>rcl</build_depend>
   <build_depend>rcl_action</build_depend>
+  <depend>rcl_executor</depend>
   <build_depend>rcl_interfaces</build_depend>
   <build_depend>rcl_lifecycle</build_depend>
   <build_depend>rcl_logging_interface</build_depend>

@@ -18,6 +18,7 @@ import threading
 import time
 from types import TracebackType
 from typing import Any
+from typing import Callable
 from typing import Optional
 from typing import TYPE_CHECKING
 from typing import Union
@@ -376,6 +377,8 @@ class TestWaitable(unittest.TestCase):
         executor: SingleThreadedExecutor
         waitable: Waitable[Any]
 
+    executor_type: Callable[..., SingleThreadedExecutor] = SingleThreadedExecutor
+
     @classmethod
     def setUpClass(cls) -> None:
         cls.context = rclpy.context.Context()
@@ -383,7 +386,7 @@ class TestWaitable(unittest.TestCase):
         cls.node = rclpy.create_node(
             'TestWaitable', namespace='/rclpy/test', context=cls.context,
             allow_undeclared_parameters=True)
-        cls.executor = SingleThreadedExecutor(context=cls.context)
+        cls.executor = cls.executor_type(context=cls.context)
         cls.executor.add_node(cls.node)
 
     @classmethod
