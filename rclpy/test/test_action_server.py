@@ -368,20 +368,17 @@ class TestActionServer(unittest.TestCase):
         action_server.destroy()
         executor.shutdown()
 
-    def test_cancel_multiple_goals_some_rejected(self) -> None:
+    def test_cancel_multiple_goals_some_rejected(self):
         server_goal_handles = []
 
-        def handle_accepted_callback(gh: ServerGoalHandle[Fibonacci.Goal,
-                                                          Fibonacci.Result,
-                                                          Fibonacci.Feedback,
-                                                          Fibonacci.Impl]) -> None:
+        def handle_accepted_callback(gh):
             server_goal_handles.append(gh)
 
         goal_uuids = [UUID(uuid=list(uuid.uuid4().bytes)) for _ in range(4)]
         cancel_requests = []
         rejected = set()
 
-        def cancel_callback(goal_handle: ServerGoalHandle[Any, Any, Any, Any]) -> CancelResponse:
+        def cancel_callback(goal_handle):
             goal_uuid = bytes(goal_handle.goal_id.uuid)
             cancel_requests.append(goal_uuid)
             # Reject the first and third cancel requests, accept the others
